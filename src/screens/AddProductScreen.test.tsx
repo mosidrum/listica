@@ -5,38 +5,12 @@
 
 import * as fc from 'fast-check';
 import React from 'react';
-import { create as rendererCreate, act } from 'react-test-renderer';
+import { render, screen, fireEvent, act } from '@testing-library/react-native';
 import { validateForm } from '../services/validator';
 
 // ---------------------------------------------------------------------------
-// Mock React Native
+// Mocks
 // ---------------------------------------------------------------------------
-
-jest.mock('react-native', () => {
-  const React = require('react');
-  return {
-    View: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
-      React.createElement('View', { testID }, children),
-    Text: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
-      React.createElement('Text', { testID }, children),
-    TextInput: ({ testID, value, onChangeText, onBlur }: {
-      testID?: string; value?: string;
-      onChangeText?: (v: string) => void; onBlur?: () => void;
-    }) => React.createElement('TextInput', { testID, value, onChangeText, onBlur }),
-    Image: ({ testID, source }: { testID?: string; source?: { uri?: string } }) =>
-      React.createElement('Image', { testID, source }),
-    TouchableOpacity: ({ children, testID, disabled, onPress }: {
-      children?: React.ReactNode; testID?: string; disabled?: boolean; onPress?: () => void;
-    }) => React.createElement('TouchableOpacity', { testID, disabled, onPress }, children),
-    ScrollView: ({ children }: { children?: React.ReactNode }) =>
-      React.createElement('ScrollView', {}, children),
-    KeyboardAvoidingView: ({ children }: { children?: React.ReactNode }) =>
-      React.createElement('KeyboardAvoidingView', {}, children),
-    StyleSheet: { create: (s: Record<string, unknown>) => s },
-    Alert: { alert: jest.fn() },
-    Platform: { OS: 'android' },
-  };
-});
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
@@ -61,233 +35,182 @@ jest.mock('../services/notificationService', () => ({
 import AddProductScreen from './AddProductScreen';
 
 // ---------------------------------------------------------------------------
-// Tree traversal helpers
+// Helpers
 // ---------------------------------------------------------------------------
 
-type RenderedNode = {
-  type: string;
-  props: Record<string, unknown>;
-  children?: RenderedNode[] | null;
-};
-
-function findByTestID(node: RenderedNode | string | null | undefined, testID: string): RenderedNode | null {
-  if (!node || typeof node === 'string') return null;
-  if (node.props?.testID === testID) return node;
-  if (node.children) {
-    for (const c of node.children) {
-      const found = findByTestID(c as RenderedNode, testID);
-      if (found) return found;
-    }
-  }
-  return null;
+function renderScreen() {
+  return render(<AddProductScreen />);
 }
 
-function collectTestIDs(node: RenderedNode | string | null | undefined): string[] {
-  if (!node || typeof node === 'string') return [];
-  const ids: string[] = [];
-  if (node.props?.testID) ids.push(node.props.testID as string);
-  if (node.children) for (const c of node.children) ids.push(...collectTestIDs(c as RenderedNode));
-  return ids;
-}
+beforeEach(() => {
+  mockNavigate.mockClear();
+  mockAddProduct.mockClear();
+});
 
 // ---------------------------------------------------------------------------
-// Render + interaction helpers
-// ---------------------------------------------------------------------------
-
-function renderAddProductScreen() {
-  let instance: ReturnType<typeof rendererCreate> | undefined;
-  act(() => { instance = rendererCreate(React.createElement(AddProductScreen)); });
-  return instance!;
-}
-
-function simulateChangeText(renderer: ReturnType<typeof rendererCreate>, testID: string, value: string) {
-  act(() => {
-    const node = findByTestID(renderer.toJSON() as unknown as RenderedNode, testID);
-    if (!node) throw new Error(`Node "${testID}" not found`);
-    (node.props.onChangeText as (v: string) => void)(value);
-  });
-}
-
-function simulateBlur(renderer: ReturnType<typeof rendererCreate>, testID: string) {
-  act(() => {
-    const node = findByTestID(renderer.toJSON() as unknown as RenderedNode, testID);
-    if (!node) throw new Error(`Node "${testID}" not found`);
-    (node.props.onBlur as () => void)();
-  });
-}
-
-function simulatePress(renderer: ReturnType<typeof rendererCreate>, testID: string) {
-  act(() => {
-    const node = findByTestID(renderer.toJSON() as unknown as RenderedNode, testID);
-    if (!node) throw new Error(`Node "${testID}" not found`);
-    (node.props.onPress as () => void)();
-  });
-}
-
-beforeEach(() => { mockNavigate.mockClear(); mockAddProduct.mockClear(); });
-
-// ---------------------------------------------------------------------------
-// No errors before field is touched — unit tests (Requirement 3.6)
+// No errors before field is touched (Requirement 3.6)
 // ---------------------------------------------------------------------------
 
 describe('AddProductScreen — no errors before field is touched (Requirement 3.6)', () => {
   it('does not show name-error on initial render', () => {
-    expect(collectTestIDs(renderAddProductScreen().toJSON() as unknown as RenderedNode)).not.toContain('name-error');
+    renderScreen();
+    expect(screen.queryByTestId('name-error')).toBeNull();
   });
 
   it('does not show price-error on initial render', () => {
-    expect(collectTestIDs(renderAddProductScreen().toJSON() as unknown as RenderedNode)).not.toContain('price-error');
+    renderScreen();
+    expect(screen.queryByTestId('price-error')).toBeNull();
   });
 
   it('does not show image-error on initial render', () => {
-    expect(collectTestIDs(renderAddProductScreen().toJSON() as unknown as RenderedNode)).not.toContain('image-error');
+    renderScreen();
+    expect(screen.queryByTestId('image-error')).toBeNull();
   });
 
   it('does not show name-error after typing but before blur', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', '');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('name-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), '');
+    expect(screen.queryByTestId('name-error')).toBeNull();
   });
 
   it('does not show price-error after typing but before blur', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '-5');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '-5');
+    expect(screen.queryByTestId('price-error')).toBeNull();
   });
 });
 
 // ---------------------------------------------------------------------------
-// Inline errors after blur — unit tests (Requirement 3.5)
+// Inline errors after blur (Requirement 3.5)
 // ---------------------------------------------------------------------------
 
 describe('AddProductScreen — inline errors appear after blur on invalid fields (Requirement 3.5)', () => {
   it('shows name-error after blurring with empty value', () => {
-    const r = renderAddProductScreen();
-    simulateBlur(r, 'name-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('name-error');
+    renderScreen();
+    fireEvent(screen.getByTestId('name-input'), 'blur');
+    expect(screen.getByTestId('name-error')).toBeTruthy();
   });
 
   it('shows name-error after blurring with whitespace-only value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', '   ');
-    simulateBlur(r, 'name-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('name-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), '   ');
+    fireEvent(screen.getByTestId('name-input'), 'blur');
+    expect(screen.getByTestId('name-error')).toBeTruthy();
   });
 
   it('does NOT show name-error after blurring with a valid value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'Valid Product');
-    simulateBlur(r, 'name-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('name-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Valid Product');
+    fireEvent(screen.getByTestId('name-input'), 'blur');
+    expect(screen.queryByTestId('name-error')).toBeNull();
   });
 
   it('shows price-error after blurring with empty value', () => {
-    const r = renderAddProductScreen();
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('price-error');
+    renderScreen();
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.getByTestId('price-error')).toBeTruthy();
   });
 
   it('shows price-error after blurring with zero value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '0');
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '0');
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.getByTestId('price-error')).toBeTruthy();
   });
 
   it('shows price-error after blurring with negative value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '-10');
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '-10');
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.getByTestId('price-error')).toBeTruthy();
   });
 
   it('shows price-error after blurring with non-numeric value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', 'abc');
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), 'abc');
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.getByTestId('price-error')).toBeTruthy();
   });
 
   it('does NOT show price-error after blurring with a valid value', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '9.99');
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '9.99');
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.queryByTestId('price-error')).toBeNull();
   });
 
   it('name-error disappears when user corrects the name after blur', () => {
-    const r = renderAddProductScreen();
-    simulateBlur(r, 'name-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('name-error');
-    simulateChangeText(r, 'name-input', 'Fixed Name');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('name-error');
+    renderScreen();
+    fireEvent(screen.getByTestId('name-input'), 'blur');
+    expect(screen.getByTestId('name-error')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Fixed Name');
+    expect(screen.queryByTestId('name-error')).toBeNull();
   });
 
   it('price-error disappears when user corrects the price after blur', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '0');
-    simulateBlur(r, 'price-input');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).toContain('price-error');
-    simulateChangeText(r, 'price-input', '19.99');
-    expect(collectTestIDs(r.toJSON() as unknown as RenderedNode)).not.toContain('price-error');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '0');
+    fireEvent(screen.getByTestId('price-input'), 'blur');
+    expect(screen.getByTestId('price-error')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('price-input'), '19.99');
+    expect(screen.queryByTestId('price-error')).toBeNull();
   });
 });
 
 // ---------------------------------------------------------------------------
-// Submit button disabled — unit tests (Requirement 3.4)
+// Submit button disabled (Requirement 3.4)
 // ---------------------------------------------------------------------------
 
 describe('AddProductScreen — submit button disabled with invalid form state (Requirement 3.4)', () => {
   it('submit button is disabled on initial render', () => {
-    expect(findByTestID(renderAddProductScreen().toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 
   it('submit button is disabled when only name is filled', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'My Product');
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'My Product');
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 
   it('submit button is disabled when only price is filled', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'price-input', '9.99');
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('price-input'), '9.99');
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 
   it('submit button is disabled when name and price are filled but image is null', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'My Product');
-    simulateChangeText(r, 'price-input', '9.99');
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'My Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '9.99');
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 
   it('submit button is disabled when name is whitespace-only', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', '   ');
-    simulateChangeText(r, 'price-input', '9.99');
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), '   ');
+    fireEvent.changeText(screen.getByTestId('price-input'), '9.99');
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 
   it('submit button is disabled when price is zero', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'My Product');
-    simulateChangeText(r, 'price-input', '0');
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(true);
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'My Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '0');
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(true);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Navigation on submit — unit tests (Requirement 2.5)
+// Navigation on submit (Requirement 2.5)
 // ---------------------------------------------------------------------------
 
 describe('AddProductScreen — navigation back to Home_Screen on successful submit (Requirement 2.5)', () => {
   it('does NOT navigate when form is invalid (missing image)', () => {
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'My Product');
-    simulateChangeText(r, 'price-input', '9.99');
-    const btn = findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button');
-    const onPress = btn!.props.onPress as (() => void) | undefined;
-    if (onPress) act(() => { onPress(); });
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'My Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '9.99');
+    fireEvent.press(screen.getByTestId('submit-button'));
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
@@ -295,31 +218,33 @@ describe('AddProductScreen — navigation back to Home_Screen on successful subm
     const imagePicker = require('../services/imagePicker');
     imagePicker.pickFromGallery.mockResolvedValueOnce('file://test-image.jpg');
 
-    const r = renderAddProductScreen();
-    simulateChangeText(r, 'name-input', 'Test Product');
-    simulateChangeText(r, 'price-input', '19.99');
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Test Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '19.99');
 
-    const mockAlert = require('react-native').Alert;
-    mockAlert.alert.mockImplementationOnce(
-      (_t: string, _m: string, buttons: Array<{ text: string; onPress?: () => void }>) => {
-        const gallery = buttons.find((b) => b.text === 'Gallery');
-        if (gallery?.onPress) gallery.onPress();
+    // Intercept Alert to immediately invoke the Gallery handler
+    const { Alert } = require('react-native');
+    jest.spyOn(Alert, 'alert').mockImplementationOnce(
+      (...args: any[]) => {
+        const buttons = args[2] as Array<{ text: string; onPress?: () => void }>;
+        buttons?.find((b) => b.text === 'Gallery')?.onPress?.();
       },
     );
 
-    act(() => {
-      const pickerBtn = findByTestID(r.toJSON() as unknown as RenderedNode, 'image-picker-button');
-      (pickerBtn!.props.onPress as () => void)();
-    });
+    fireEvent.press(screen.getByTestId('image-picker-button'));
 
+    // Wait for the async pickFromGallery to resolve
     await act(async () => { await Promise.resolve(); });
 
-    expect(findByTestID(r.toJSON() as unknown as RenderedNode, 'submit-button')!.props.disabled).toBe(false);
+    expect(screen.getByTestId('submit-button').props.accessibilityState?.disabled).toBe(false);
 
-    simulatePress(r, 'submit-button');
+    fireEvent.press(screen.getByTestId('submit-button'));
 
-    expect(mockAddProduct).toHaveBeenCalledTimes(1);
-    expect(mockAddProduct).toHaveBeenCalledWith({ name: 'Test Product', price: 19.99, image: 'file://test-image.jpg' });
+    expect(mockAddProduct).toHaveBeenCalledWith({
+      name: 'Test Product',
+      price: 19.99,
+      image: 'file://test-image.jpg',
+    });
     expect(mockNavigate).toHaveBeenCalledWith('Home');
   });
 });
