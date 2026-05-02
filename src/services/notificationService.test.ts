@@ -8,16 +8,8 @@ import { PRODUCT_LIMIT } from '../context/productReducer';
 import { Product } from '../types/index';
 
 // ---------------------------------------------------------------------------
-// Mock expo-notifications and react-native Alert
+// Mock react-native Alert
 // ---------------------------------------------------------------------------
-
-const mockRequestPermissionsAsync = jest.fn();
-const mockScheduleNotificationAsync = jest.fn();
-
-jest.mock('expo-notifications', () => ({
-  requestPermissionsAsync: mockRequestPermissionsAsync,
-  scheduleNotificationAsync: mockScheduleNotificationAsync,
-}));
 
 const mockAlertAlert = jest.fn();
 
@@ -35,13 +27,7 @@ import {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function grantPermission(): void {
-  mockRequestPermissionsAsync.mockResolvedValue({ status: 'granted' });
-}
-
-function denyPermission(): void {
-  mockRequestPermissionsAsync.mockResolvedValue({ status: 'denied' });
-}
+// No helpers needed since Alert is always available
 
 // ---------------------------------------------------------------------------
 // requestPermissions — unit tests
@@ -50,79 +36,22 @@ function denyPermission(): void {
 describe('requestPermissions', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  it('returns true when the OS grants permission', async () => {
-    grantPermission();
+  it('returns true since Alert does not require permissions', async () => {
     const result = await requestPermissions();
     expect(result).toBe(true);
-    expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
-  });
-
-  it('returns false when the OS denies permission', async () => {
-    denyPermission();
-    const result = await requestPermissions();
-    expect(result).toBe(false);
-    expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
-  });
-
-  it('returns false for any non-granted status (e.g. "undetermined")', async () => {
-    mockRequestPermissionsAsync.mockResolvedValue({ status: 'undetermined' });
-    const result = await requestPermissions();
-    expect(result).toBe(false);
   });
 });
 
 // ---------------------------------------------------------------------------
-// scheduleLimitNotification — permission granted
+// scheduleLimitNotification — shows alert
 // ---------------------------------------------------------------------------
 
-describe('scheduleLimitNotification — permission granted', () => {
-  beforeEach(() => { jest.clearAllMocks(); grantPermission(); });
+describe('scheduleLimitNotification', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
 
-  it('calls scheduleNotificationAsync when permission is granted', async () => {
-    await scheduleLimitNotification();
-    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
-  });
-
-  it('does NOT call Alert.alert when permission is granted', async () => {
-    await scheduleLimitNotification();
-    expect(mockAlertAlert).not.toHaveBeenCalled();
-  });
-
-  it('schedules notification with the correct title and body', async () => {
-    await scheduleLimitNotification();
-    expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        content: expect.objectContaining({
-          title: 'Product Limit Reached',
-          body: "You've reached the maximum of 5 products.",
-        }),
-      }),
-    );
-  });
-
-  it('schedules notification with an immediate trigger (trigger: null)', async () => {
-    await scheduleLimitNotification();
-    expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ trigger: null }),
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
-// scheduleLimitNotification — permission denied
-// ---------------------------------------------------------------------------
-
-describe('scheduleLimitNotification — permission denied', () => {
-  beforeEach(() => { jest.clearAllMocks(); denyPermission(); });
-
-  it('calls Alert.alert when permission is denied', async () => {
+  it('calls Alert.alert when limit is reached', async () => {
     await scheduleLimitNotification();
     expect(mockAlertAlert).toHaveBeenCalledTimes(1);
-  });
-
-  it('does NOT call scheduleNotificationAsync when permission is denied', async () => {
-    await scheduleLimitNotification();
-    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
   it('calls Alert.alert with the correct title and message', async () => {

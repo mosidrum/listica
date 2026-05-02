@@ -1,49 +1,33 @@
 /**
  * Notification_Service module.
- * Handles local notification permissions, scheduling, and fallback alerts.
+ * Handles product limit alerts using React Native Alert.
  * Requirements: 5.1, 5.2, 5.3, 5.4
  */
 
-import * as Notifications from 'expo-notifications';
 import { Alert } from 'react-native';
 
 const LIMIT_MESSAGE = "You've reached the maximum of 5 products.";
 
 /**
  * Requests notification permissions from the OS.
- * @returns true if permission is granted, false otherwise.
+ * @returns true (always granted since we use Alert instead of push notifications)
  * Requirement 5.1
  */
 export async function requestPermissions(): Promise<boolean> {
-  const { status } = await Notifications.requestPermissionsAsync();
-  return status === 'granted';
+  // Alert doesn't require permissions, always return true
+  return true;
 }
 
 /**
- * Schedules an immediate local notification informing the user that the
- * product limit has been reached. Falls back to showFallbackAlert if
- * permission has been denied.
+ * Shows an alert informing the user that the product limit has been reached.
  * Requirements: 5.2, 5.3, 5.4
  */
 export async function scheduleLimitNotification(): Promise<void> {
-  const granted = await requestPermissions();
-
-  if (!granted) {
-    showFallbackAlert();
-    return;
-  }
-
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Product Limit Reached',
-      body: LIMIT_MESSAGE,
-    },
-    trigger: null,
-  });
+  showFallbackAlert();
 }
 
 /**
- * Displays an Alert dialog as a fallback when notification permission is denied.
+ * Displays an Alert dialog when the product limit is reached.
  * Requirement 5.3
  */
 export function showFallbackAlert(): void {
