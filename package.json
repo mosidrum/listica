@@ -2,6 +2,7 @@
   "name": "product-upload-app",
   "version": "1.0.0",
   "main": "index.ts",
+  "packageManager": "yarn@1.22.22",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -37,7 +38,7 @@
     "expo-image-picker": "^55.0.19",
     "expo-notifications": "^55.0.22",
     "expo-status-bar": "~3.0.9",
-    "react": "19.1.0",
+    "react": "19.2.0",
     "react-native": "0.81.5",
     "react-native-safe-area-context": "^5.7.0",
     "react-native-screens": "^4.24.0"
@@ -45,10 +46,9 @@
   "devDependencies": {
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^30.0.0",
-    "@types/react": "~19.1.0",
+    "@types/react": "~19.2.0",
     "fast-check": "^4.7.0",
     "jest": "^30.3.0",
-    "jest-expo": "^55.0.16",
     "ts-jest": "^29.4.9",
     "typescript": "~5.9.2"
   },
