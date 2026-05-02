@@ -5,6 +5,7 @@
  * - Renders the RootNavigator inside a NavigationContainer.
  */
 
+import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { ProductProvider } from './src/context/ProductContext';
