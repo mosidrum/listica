@@ -13,6 +13,7 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
+    "setupFiles": ["./jest.setup.ts"],
     "testMatch": [
       "**/*.test.ts",
       "**/*.test.tsx"
