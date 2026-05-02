@@ -1,6 +1,6 @@
 # Engineering Approach
 
-This document walks through the key decisions made while building the Product Upload App — from architecture to testing strategy.
+This document walks through the key decisions made while building Listica — from architecture to testing strategy.
 
 ---
 

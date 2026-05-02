@@ -251,7 +251,7 @@ const arbitraryProduct: fc.Arbitrary<Product> = fc.record({
 /**
  * Property 8: All product fields are rendered on Home_Screen.
  * Validates: Requirements 6.1
- * Tag: `Feature: product-upload-app, Property 8: All product fields are rendered on Home_Screen`
+ * Tag: `Feature: listica, Property 8: All product fields are rendered on Home_Screen`
  */
 describe('HomeScreen — Property 8: All product fields are rendered on Home_Screen', () => {
   it('renders name, price, and image for every product in any non-empty product list', () => {

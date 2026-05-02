@@ -351,7 +351,7 @@ const arbitraryValidImage: fc.Arbitrary<string> = fc
 /**
  * Property 6: Submit button disabled when any field is invalid.
  * Validates: Requirements 3.4
- * Tag: `Feature: product-upload-app, Property 6: Submit button disabled when any field is invalid`
+ * Tag: `Feature: listica, Property 6: Submit button disabled when any field is invalid`
  */
 describe('AddProductScreen — Property 6: Submit button disabled when any field is invalid', () => {
   it('validateForm returns false when name is whitespace-only', () => {

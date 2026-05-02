@@ -1,4 +1,4 @@
-# Product Upload App
+# Listica
 
 A React Native mobile application for managing a local product catalog. Users can add up to 5 products, each with a name, price, and photo taken from the camera or selected from the gallery. When the catalog is full, the app notifies the user and prevents further additions.
 

@@ -1,5 +1,5 @@
 /**
- * Core type definitions for the product-upload-app.
+ * Core type definitions for Listica.
  * Requirements: 1.1, 1.2, 1.3, 8.4
  */
 

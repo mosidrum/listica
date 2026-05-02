@@ -193,7 +193,7 @@ const arbitraryProductInput: fc.Arbitrary<Omit<Product, 'id'>> = fc.record({
 /**
  * Property 7: Notification fires exactly once when limit is reached.
  * Validates: Requirements 5.2, 5.4
- * Tag: `Feature: product-upload-app, Property 7: Notification fires exactly once when limit is reached`
+ * Tag: `Feature: listica, Property 7: Notification fires exactly once when limit is reached`
  */
 describe('notificationService — Property 7: Notification fires exactly once when limit is reached', () => {
   beforeEach(() => { mockScheduleLimitNotification.mockClear(); });

@@ -183,7 +183,7 @@ describe('validateForm', () => {
  * For any string composed entirely of whitespace characters, validateName
  * SHALL return valid: false.
  * Validates: Requirements 3.1
- * Tag: `Feature: product-upload-app, Property 4: Whitespace-only name is invalid`
+ * Tag: `Feature: listica, Property 4: Whitespace-only name is invalid`
  */
 describe('validateName — Property 4: Whitespace-only name is invalid', () => {
   it('returns valid: false for any whitespace-only string', () => {
@@ -208,7 +208,7 @@ describe('validateName — Property 4: Whitespace-only name is invalid', () => {
  * For any numeric string representing a value <= 0, validatePrice SHALL
  * return valid: false.
  * Validates: Requirements 3.2
- * Tag: `Feature: product-upload-app, Property 5: Non-positive price is invalid`
+ * Tag: `Feature: listica, Property 5: Non-positive price is invalid`
  */
 describe('validatePrice — Property 5: Non-positive price is invalid', () => {
   it('returns valid: false for any non-positive numeric string', () => {

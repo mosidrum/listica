@@ -1,5 +1,5 @@
 /**
- * Validator module for the product-upload-app.
+ * Validator module for Listica.
  * Provides field-level and form-level validation functions.
  * Requirements: 3.1, 3.2, 3.3
  */

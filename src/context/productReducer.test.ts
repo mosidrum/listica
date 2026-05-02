@@ -164,7 +164,7 @@ const arbitraryStateAtLimit: fc.Arbitrary<AppState> = fc
 /**
  * Property 1: Product list never exceeds the limit.
  * Validates: Requirements 4.1, 4.2
- * Tag: `Feature: product-upload-app, Property 1: Product list never exceeds the limit`
+ * Tag: `Feature: listica, Property 1: Product list never exceeds the limit`
  */
 describe('productReducer — Property 1: Product list never exceeds the limit', () => {
   it('products.length never exceeds 5 after any sequence of ADD_PRODUCT actions', () => {
@@ -184,7 +184,7 @@ describe('productReducer — Property 1: Product list never exceeds the limit', 
 /**
  * Property 2: Valid product round-trip identity.
  * Validates: Requirements 1.1, 2.4, 8.3
- * Tag: `Feature: product-upload-app, Property 2: Valid product round-trip identity`
+ * Tag: `Feature: listica, Property 2: Valid product round-trip identity`
  */
 describe('productReducer — Property 2: Valid product round-trip identity', () => {
   it('added product can be read back with identical name, price, and image', () => {
@@ -203,7 +203,7 @@ describe('productReducer — Property 2: Valid product round-trip identity', () 
 /**
  * Property 3: addProduct is a no-op when limit is reached.
  * Validates: Requirements 4.2
- * Tag: `Feature: product-upload-app, Property 3: addProduct is a no-op when limit is reached`
+ * Tag: `Feature: listica, Property 3: addProduct is a no-op when limit is reached`
  */
 describe('productReducer — Property 3: addProduct is a no-op when limit is reached', () => {
   it('products array is unchanged after ADD_PRODUCT when products.length === 5', () => {
@@ -225,7 +225,7 @@ describe('productReducer — Property 3: addProduct is a no-op when limit is rea
 /**
  * Property 9: Unique IDs on every addition.
  * Validates: Requirements 1.2
- * Tag: `Feature: product-upload-app, Property 9: Unique IDs on every addition`
+ * Tag: `Feature: listica, Property 9: Unique IDs on every addition`
  */
 describe('productReducer — Property 9: Unique IDs on every addition', () => {
   it('all product IDs in AppState are distinct after any sequence of ADD_PRODUCT actions with unique IDs', () => {
