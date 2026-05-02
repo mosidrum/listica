@@ -1,20 +1,27 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+/**
+ * App entry point.
+ * - Wraps the component tree with ProductProvider (Requirement 8.2).
+ * - Requests notification permissions on mount (Requirement 5.1).
+ * - Renders the RootNavigator inside a NavigationContainer.
+ */
+
+import React, { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { ProductProvider } from './src/context/ProductContext';
+import { requestPermissions } from './src/services/notificationService';
+import RootNavigator from './src/navigation/RootNavigator';
 
 export default function App() {
+  useEffect(() => {
+    // Request notification permissions as soon as the app loads (Requirement 5.1)
+    requestPermissions();
+  }, []);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <ProductProvider>
+      <NavigationContainer>
+        <RootNavigator />
+      </NavigationContainer>
+    </ProductProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
