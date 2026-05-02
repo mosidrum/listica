@@ -1,168 +1,72 @@
 # Product Upload App
 
-A React Native (Expo) mobile application for managing a local product catalog. Supports adding up to 5 products, each with a name, price, and image. All state is managed in-memory — no backend, no EAS, no Firebase required.
+A React Native mobile application for managing a local product catalog. Users can add up to 5 products, each with a name, price, and photo taken from the camera or selected from the gallery. When the catalog is full, the app notifies the user and prevents further additions.
+
+All data is stored in-memory for the session — no backend, no cloud sync, no account required.
 
 ---
 
-## Prerequisites
+## Features
 
-- Node.js 18+
-- Java Development Kit (JDK) 17 (required by Gradle)
-- Android SDK with build tools (set `ANDROID_HOME` environment variable)
-- Expo CLI: `npm install -g expo-cli` (or use `npx`)
+- Add products with a name, price, and image
+- Pick images from the device gallery or capture with the camera
+- Real-time form validation with inline error messages
+- Enforced catalog limit of 5 products
+- Local push notification when the limit is reached, with an in-app alert fallback
+- Fully offline — no network connection required
 
 ---
 
-## Development
+## Getting Started
 
-Install dependencies:
+**Prerequisites**
+
+- Node.js 18 or later
+- Expo CLI (`npm install -g expo-cli` or use `npx`)
+- A physical device or emulator running Android or iOS
+
+**Install dependencies**
 
 ```bash
 npm install
 ```
 
-Start the Expo development server:
+**Start the development server**
 
 ```bash
 npx expo start
 ```
 
-Run tests:
+Scan the QR code with the Expo Go app on your device, or press `a` to open an Android emulator or `i` for an iOS simulator.
+
+---
+
+## Running Tests
 
 ```bash
 npm test
 ```
 
----
-
-## Building a Release APK (without EAS)
-
-### Step 1 — Generate native Android project files
-
-Run `expo prebuild` to generate the `android/` directory from the Expo managed config in `app.json`:
-
-```bash
-npx expo prebuild --platform android
-```
-
-> This only needs to be run once (or again after changing native config in `app.json`).
-> The generated `android/` directory can be committed to version control or kept local.
-
-### Step 2 — Build the release APK
-
-```bash
-cd android
-./gradlew assembleRelease
-```
-
-On Windows use `gradlew.bat assembleRelease` instead.
-
-The signed APK will be output to:
-
-```
-android/app/build/outputs/apk/release/app-release.apk
-```
-
-### No EAS or backend required
-
-- This build uses only local Gradle tooling — no Expo EAS, no remote build service.
-- The app has no backend dependency; all product data is stored in-memory for the session.
+The test suite covers all business logic and UI behaviour through unit tests and property-based tests using [fast-check](https://github.com/dubzzz/fast-check). Tests are co-located with their source files.
 
 ---
 
-## Signing Configuration
+## How It Works
 
-Before running `assembleRelease` you need a keystore and a signing config in `android/app/build.gradle`.
+Open the app and you will land on the home screen showing your current product catalog. Tap **Add Product** to open the creation form.
 
-### Generate a keystore
+On the form, enter a product name and price, then tap the image area to choose a photo from your gallery or take one with the camera. All three fields must be filled before the **Add Product** button becomes active. Inline error messages appear beneath each field after you leave it, so you always know what needs fixing.
 
-```bash
-keytool -genkeypair -v \
-  -keystore android/app/release.keystore \
-  -alias product-upload-app \
-  -keyalg RSA -keysize 2048 \
-  -validity 10000
-```
-
-### Configure signing in `android/app/build.gradle`
-
-After running `expo prebuild`, open `android/app/build.gradle` and add/update the signing config as shown below:
-
-```groovy
-android {
-    // ... existing config ...
-
-    signingConfigs {
-        release {
-            storeFile file("release.keystore")
-            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "your-store-password"
-            keyAlias "product-upload-app"
-            keyPassword System.getenv("KEY_PASSWORD") ?: "your-key-password"
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-        }
-    }
-}
-```
-
-> **Security note:** Do not hard-code passwords in `build.gradle`. Use environment variables (`KEYSTORE_PASSWORD`, `KEY_PASSWORD`) or a `keystore.properties` file that is excluded from version control.
-
-### Using a `keystore.properties` file (recommended)
-
-Create `android/keystore.properties` (add this file to `.gitignore`):
-
-```properties
-storePassword=your-store-password
-keyPassword=your-key-password
-keyAlias=product-upload-app
-storeFile=release.keystore
-```
-
-Then load it at the top of `android/app/build.gradle`:
-
-```groovy
-def keystorePropertiesFile = rootProject.file("keystore.properties")
-def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-
-android {
-    signingConfigs {
-        release {
-            storeFile file(keystoreProperties['storeFile'])
-            storePassword keystoreProperties['storePassword']
-            keyAlias keystoreProperties['keyAlias']
-            keyPassword keystoreProperties['keyPassword']
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-        }
-    }
-}
-```
+Once you submit, the product appears on the home screen. After adding your fifth product, the **Add Product** button is disabled and you receive a notification confirming the catalog is full.
 
 ---
 
-## App Configuration
+## Tech Stack
 
-Key fields in `app.json`:
-
-| Field | Value |
-|---|---|
-| `android.package` | `com.productuploadapp` |
-| `android.versionCode` | `1` |
-| `version` | `1.0.0` |
-
-Increment `versionCode` by 1 for each new release uploaded to the Play Store.
+- React Native with Expo (managed workflow)
+- TypeScript
+- React Navigation (stack navigator)
+- React Context API with `useReducer` for state management
+- `expo-image-picker` for camera and gallery access
+- `expo-notifications` for local push notifications
+- Jest and fast-check for testing
