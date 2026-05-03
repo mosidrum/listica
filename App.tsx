@@ -8,6 +8,7 @@
 import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import * as SplashScreen from 'expo-splash-screen';
 import { ProductProvider } from './src/context/ProductContext';
 import { requestPermissions } from './src/services/notificationService';
 import RootNavigator from './src/navigation/RootNavigator';
@@ -18,9 +19,18 @@ export default function App() {
     requestPermissions();
   }, []);
 
+  const handleNavigationReady = async () => {
+    try {
+      await SplashScreen.hideAsync();
+    } catch (error) {
+      // Handle error gracefully - splash screen may already be hidden or unavailable
+      console.warn('Failed to hide splash screen:', error);
+    }
+  };
+
   return (
     <ProductProvider>
-      <NavigationContainer>
+      <NavigationContainer onReady={handleNavigationReady}>
         <RootNavigator />
       </NavigationContainer>
     </ProductProvider>
