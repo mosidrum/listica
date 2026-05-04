@@ -1,14 +1,10 @@
-/**
- * RootNavigator — stack navigator wiring Home_Screen and AddProduct_Screen.
- * Requirements: 2.5, 8.2
- */
-
 import React from 'react';
+import { Platform } from 'react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import HomeScreen from '../screens/HomeScreen';
 import AddProductScreen from '../screens/AddProductScreen';
+import { colors, shadows } from '../theme';
 
-/** Type map for the root navigation stack. */
 export type RootStackParamList = {
   Home: undefined;
   AddProduct: undefined;
@@ -16,18 +12,34 @@ export type RootStackParamList = {
 
 const Stack = createStackNavigator<RootStackParamList>();
 
-/**
- * RootNavigator renders the full navigation stack.
- * Home is the initial route; AddProduct is pushed on top when the user
- * taps "Add Product".
- */
 export default function RootNavigator() {
   return (
-    <Stack.Navigator initialRouteName="Home">
+    <Stack.Navigator
+      initialRouteName="Home"
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: colors.surface,
+          ...shadows.sm,
+          elevation: 2,
+          borderBottomWidth: 0,
+        },
+        headerTintColor: colors.primary,
+        headerTitleStyle: {
+          fontWeight: '700',
+          fontSize: 18,
+          color: colors.textPrimary,
+        },
+        headerBackTitleVisible: false,
+        cardStyle: { backgroundColor: colors.background },
+        headerLeftContainerStyle: {
+          paddingLeft: Platform.OS === 'ios' ? 8 : 0,
+        },
+      }}
+    >
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={{ title: 'My Products' }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         name="AddProduct"

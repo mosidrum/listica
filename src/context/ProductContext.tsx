@@ -12,6 +12,7 @@ import React, {
 import { Product, AppState, Action, ProductContextValue } from '../types/index';
 import { scheduleLimitNotification } from '../services/notificationService';
 import { productReducer, PRODUCT_LIMIT } from './productReducer';
+import { toastService } from '../services/toastService';
 
 // Re-export so existing imports from ProductContext still work
 export { productReducer } from './productReducer';
@@ -41,12 +42,14 @@ export function ProductProvider({ children }: { children: ReactNode }) {
    *
    * - Generates a unique `id` via `Date.now().toString()` (Requirement 1.2).
    * - Silently rejects the call when products.length >= PRODUCT_LIMIT (Req 4.2).
+   * - Shows error toast when limit is reached (Requirements 5.2, 5.3, 5.4, 5.5).
    * - Triggers `scheduleLimitNotification` when the resulting list length
    *   equals PRODUCT_LIMIT (Requirement 5.2).
    */
   const addProduct = (product: Omit<Product, 'id'>): void => {
-    // Guard: do nothing if already at the limit
+    // Guard: do nothing if already at the limit, show toast
     if (state.products.length >= PRODUCT_LIMIT) {
+      toastService.show('Product limit reached (5 max)', 'error', 3000);
       return;
     }
 

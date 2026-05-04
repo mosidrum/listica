@@ -1,9 +1,4 @@
-/**
- * HomeScreen — displays the product catalog and navigation to AddProduct_Screen.
- * Requirements: 6.1, 6.2, 6.3, 6.4, 4.3
- */
-
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,189 +7,346 @@ import {
   TouchableOpacity,
   StyleSheet,
   ListRenderItemInfo,
+  Animated,
+  Dimensions,
+  StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { useProductContext } from '../context/ProductContext';
 import type { Product } from '../types/index';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { colors, spacing, typography, shadows, borderRadius } from '../theme';
+import { ProductDetailModal } from '../components/ProductDetailModal';
 
-/** Maximum number of products allowed in the catalog. */
 const PRODUCT_LIMIT = 5;
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const COLUMN_GAP = spacing.sm;
+const HORIZONTAL_PADDING = spacing.md;
+const CARD_WIDTH = (SCREEN_WIDTH - HORIZONTAL_PADDING * 2 - COLUMN_GAP) / 2;
 
 type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Home'>;
 
-/**
- * Renders a single product row with thumbnail, name, and price.
- * Requirement 6.1
- */
-function ProductItem({ item }: { item: Product }) {
+function ProductCard({ item, onPress }: { item: Product; onPress: (p: Product) => void }) {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.96,
+      useNativeDriver: true,
+      friction: 8,
+      tension: 300,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      friction: 8,
+      tension: 300,
+    }).start();
+  };
+
   return (
-    <View style={styles.productItem} testID={`product-item-${item.id}`}>
-      <Image
-        source={{ uri: item.image }}
-        style={styles.thumbnail}
-        resizeMode="cover"
-        testID={`product-image-${item.id}`}
-        accessibilityLabel={`Image of ${item.name}`}
-      />
-      <View style={styles.productInfo}>
-        <Text style={styles.productName} testID={`product-name-${item.id}`}>
-          {item.name}
-        </Text>
-        <Text style={styles.productPrice} testID={`product-price-${item.id}`}>
-          ${item.price.toFixed(2)}
-        </Text>
+    <Animated.View style={[{ transform: [{ scale: scaleAnim }] }]}>
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => onPress(item)}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        testID={`product-item-${item.id}`}
+        accessibilityLabel={`View details for ${item.name}`}
+        accessibilityRole="button"
+        activeOpacity={1}
+      >
+        <View style={styles.cardImageContainer}>
+          <Image
+            source={{ uri: item.image }}
+            style={styles.cardImage}
+            resizeMode="cover"
+            testID={`product-image-${item.id}`}
+            accessibilityLabel={`Image of ${item.name}`}
+          />
+        </View>
+        <View style={styles.cardBody}>
+          <Text style={styles.cardName} numberOfLines={2} testID={`product-name-${item.id}`}>
+            {item.name}
+          </Text>
+          <Text style={styles.cardPrice} testID={`product-price-${item.id}`}>
+            ${item.price.toFixed(2)}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <View style={styles.emptyContainer} testID="empty-state">
+      <View style={styles.emptyIconWrap}>
+        <Text style={styles.emptyIcon}>🛍️</Text>
       </View>
+      <Text style={styles.emptyTitle}>No products yet</Text>
+      <Text style={styles.emptyBody}>
+        Start building your catalog by adding your first product.
+      </Text>
+      <TouchableOpacity style={styles.emptyAction} onPress={onAdd} accessibilityRole="button">
+        <Text style={styles.emptyActionText}>+ Add your first product</Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
-/**
- * HomeScreen renders the full product list or an empty-state message,
- * plus an "Add Product" button that is disabled when the limit is reached.
- * Requirements: 6.1, 6.2, 6.3, 6.4, 4.3
- */
 export default function HomeScreen() {
   const { state } = useProductContext();
   const navigation = useNavigation<HomeScreenNavigationProp>();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
 
   const products = state.products;
   const isAtLimit = products.length >= PRODUCT_LIMIT;
 
-  /** Navigate to the AddProduct screen. Requirement 6.3 */
   const handleAddProduct = () => {
     navigation.navigate('AddProduct');
   };
 
-  /** Render the empty-state message. Requirement 6.2 */
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer} testID="empty-state">
-      <Text style={styles.emptyText}>
-        No products yet. Tap "Add Product" to get started.
-      </Text>
-    </View>
-  );
+  const handleProductPress = (product: Product) => {
+    setSelectedProduct(product);
+    setModalVisible(true);
+  };
+
+  const handleModalClose = () => {
+    setModalVisible(false);
+    setSelectedProduct(null);
+  };
 
   return (
-    <View style={styles.container}>
-      <FlatList<Product>
-        data={products}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }: ListRenderItemInfo<Product>) => (
-          <ProductItem item={item} />
-        )}
-        ListEmptyComponent={renderEmptyState}
-        contentContainerStyle={
-          products.length === 0 ? styles.flatListEmpty : styles.flatListContent
-        }
-        testID="product-list"
-      />
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
 
-      {/* Add Product button — disabled when at limit. Requirements 6.3, 6.4, 4.3 */}
+      {/* ── Header ── */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>My Products</Text>
+          <Text style={styles.headerSubtitle}>Your personal catalog</Text>
+        </View>
+        <View style={styles.countChip}>
+          <Text style={styles.countChipText}>
+            {products.length}/{PRODUCT_LIMIT}
+          </Text>
+        </View>
+      </View>
+
+      {/* ── Limit banner ── */}
+      {isAtLimit && (
+        <View style={styles.limitBanner}>
+          <Text style={styles.limitBannerText}>
+            ✦ Catalog full — remove a product to add more
+          </Text>
+        </View>
+      )}
+
+      {/* ── Product grid or empty state ── */}
+      {products.length === 0 ? (
+        <EmptyState onAdd={handleAddProduct} />
+      ) : (
+        <FlatList<Product>
+          data={products}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          renderItem={({ item }: ListRenderItemInfo<Product>) => (
+            <ProductCard item={item} onPress={handleProductPress} />
+          )}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          testID="product-list"
+        />
+      )}
+
+      {/* ── FAB — always rendered; disabled when at limit ── */}
       <TouchableOpacity
-        style={[styles.addButton, isAtLimit && styles.addButtonDisabled]}
-        onPress={handleAddProduct}
+        style={[styles.fab, isAtLimit && styles.fabDisabled]}
+        onPress={isAtLimit ? undefined : handleAddProduct}
         disabled={isAtLimit}
         testID="add-product-button"
         accessibilityLabel="Add Product"
-        accessibilityState={{ disabled: isAtLimit }}
         accessibilityRole="button"
+        accessibilityState={{ disabled: isAtLimit }}
       >
-        <Text
-          style={[styles.addButtonText, isAtLimit && styles.addButtonTextDisabled]}
-        >
-          Add Product
+        <Text style={[styles.fabText, isAtLimit && styles.fabTextDisabled]}>
+          {isAtLimit ? 'Catalog Full' : '+ Add Product'}
         </Text>
       </TouchableOpacity>
-    </View>
+
+      <ProductDetailModal
+        product={selectedProduct}
+        visible={modalVisible}
+        onClose={handleModalClose}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: colors.background,
   },
-  flatListContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 100, // leave room for the button
+
+  // ── Header ──
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
-  flatListEmpty: {
-    flex: 1,
-    paddingHorizontal: 16,
+  headerTitle: {
+    ...typography.title,
+    letterSpacing: -0.5,
   },
+  headerSubtitle: {
+    ...typography.caption,
+    marginTop: 2,
+  },
+  countChip: {
+    backgroundColor: colors.primaryContainer,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: borderRadius.pill,
+  },
+  countChipText: {
+    ...typography.label,
+    color: colors.primary,
+    fontSize: 13,
+  },
+
+  // ── Limit banner ──
+  limitBanner: {
+    marginHorizontal: HORIZONTAL_PADDING,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.primaryContainer,
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  limitBannerText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+
+  // ── Grid ──
+  listContent: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: spacing.xs,
+    paddingBottom: 100,
+  },
+  row: {
+    justifyContent: 'space-between',
+    marginBottom: COLUMN_GAP,
+  },
+
+  // ── Product card ──
+  card: {
+    width: CARD_WIDTH,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    ...shadows.md,
+  },
+  cardImageContainer: {
+    width: '100%',
+    height: CARD_WIDTH * 0.85,
+    backgroundColor: colors.surfaceVariant,
+  },
+  cardImage: {
+    width: '100%',
+    height: '100%',
+  },
+  cardBody: {
+    padding: spacing.sm + 2,
+  },
+  cardName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  cardPrice: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primary,
+    lineHeight: 18,
+  },
+
+  // ── Empty state ──
   emptyContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 60,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxl,
   },
-  emptyText: {
-    fontSize: 16,
-    color: '#888',
+  emptyIconWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: borderRadius.pill,
+    backgroundColor: colors.primaryContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  emptyIcon: {
+    fontSize: 40,
+  },
+  emptyTitle: {
+    ...typography.subtitle,
+    marginBottom: spacing.sm,
     textAlign: 'center',
   },
-  productItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    marginBottom: 12,
-    padding: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 2,
+  emptyBody: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: spacing.lg,
   },
-  thumbnail: {
-    width: 64,
-    height: 64,
-    borderRadius: 6,
-    backgroundColor: '#e0e0e0',
+  emptyAction: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.pill,
+    paddingVertical: spacing.sm + 4,
+    paddingHorizontal: spacing.xl,
+    ...shadows.md,
   },
-  productInfo: {
-    flex: 1,
-    marginLeft: 12,
+  emptyActionText: {
+    ...typography.label,
+    color: colors.onPrimary,
+    fontSize: 15,
   },
-  productName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#222',
-    marginBottom: 4,
-  },
-  productPrice: {
-    fontSize: 14,
-    color: '#555',
-  },
-  addButton: {
+
+  // ── FAB ──
+  fab: {
     position: 'absolute',
-    bottom: 24,
-    left: 24,
-    right: 24,
-    backgroundColor: '#007AFF',
-    borderRadius: 10,
-    paddingVertical: 14,
+    bottom: spacing.lg,
+    left: HORIZONTAL_PADDING,
+    right: HORIZONTAL_PADDING,
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.pill,
+    paddingVertical: spacing.md - 2,
     alignItems: 'center',
-    shadowColor: '#007AFF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    ...shadows.lg,
   },
-  addButtonDisabled: {
-    backgroundColor: '#b0c4de',
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  addButtonText: {
-    color: '#fff',
+  fabText: {
+    ...typography.label,
+    color: colors.onPrimary,
     fontSize: 16,
-    fontWeight: '700',
-  },
-  addButtonTextDisabled: {
-    color: '#e8e8e8',
   },
 });
