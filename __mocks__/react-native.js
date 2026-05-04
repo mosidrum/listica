@@ -92,13 +92,70 @@ module.exports = {
       setValue: jest.fn(),
       interpolate: jest.fn(() => ({ setValue: jest.fn() })),
     })),
-    timing: jest.fn(() => ({ start: jest.fn() })),
-    spring: jest.fn(() => ({ start: jest.fn() })),
-    decay: jest.fn(() => ({ start: jest.fn() })),
-    sequence: jest.fn(() => ({ start: jest.fn() })),
-    parallel: jest.fn(() => ({ start: jest.fn() })),
-    stagger: jest.fn(() => ({ start: jest.fn() })),
-    loop: jest.fn(() => ({ start: jest.fn() })),
+    timing: jest.fn((value, config) => ({
+      start: jest.fn((callback) => {
+        // Execute callback asynchronously to handle async callbacks properly
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    spring: jest.fn((value, config) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    decay: jest.fn((value, config) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    sequence: jest.fn((animations) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    parallel: jest.fn((animations) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    stagger: jest.fn((delay, animations) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
+    loop: jest.fn((animation) => ({
+      start: jest.fn((callback) => {
+        if (callback) {
+          setTimeout(async () => {
+            await callback({ finished: true });
+          }, 0);
+        }
+      }),
+    })),
     event: jest.fn(),
     createAnimatedComponent: jest.fn((component) => component),
   },

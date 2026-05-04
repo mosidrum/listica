@@ -20,10 +20,23 @@ import { render, waitFor } from '@testing-library/react-native';
 // Mock react-native-gesture-handler
 jest.mock('react-native-gesture-handler', () => ({}));
 
+// Mock react-native-safe-area-context
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+// Mock Toast component
+jest.mock('./src/components', () => ({
+  ToastContainer: () => null,
+}));
+
 // Mock expo-splash-screen
 const mockHideAsync = jest.fn().mockResolvedValue(undefined);
+const mockPreventAutoHideAsync = jest.fn().mockResolvedValue(undefined);
 jest.mock('expo-splash-screen', () => ({
   hideAsync: mockHideAsync,
+  preventAutoHideAsync: mockPreventAutoHideAsync,
 }));
 
 // Mock notification service and track if requestPermissions is called

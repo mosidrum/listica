@@ -17,8 +17,9 @@ jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate:
 jest.mock('@react-navigation/stack', () => ({ createStackNavigator: jest.fn() }));
 
 const mockAddProduct = jest.fn();
+const mockState: { products: any[] } = { products: [] };
 jest.mock('../context/ProductContext', () => ({
-  useProductContext: () => ({ state: { products: [] }, addProduct: mockAddProduct }),
+  useProductContext: () => ({ state: mockState, addProduct: mockAddProduct }),
 }));
 
 jest.mock('../services/imagePicker', () => ({
@@ -30,6 +31,13 @@ jest.mock('../services/notificationService', () => ({
   requestPermissions: jest.fn().mockResolvedValue(true),
   scheduleLimitNotification: jest.fn().mockResolvedValue(undefined),
   showFallbackAlert: jest.fn(),
+}));
+
+const mockToastShow = jest.fn();
+jest.mock('../services/toastService', () => ({
+  toastService: {
+    show: mockToastShow,
+  },
 }));
 
 import AddProductScreen from './AddProductScreen';
@@ -45,6 +53,9 @@ function renderScreen() {
 beforeEach(() => {
   mockNavigate.mockClear();
   mockAddProduct.mockClear();
+  mockToastShow.mockClear();
+  // Reset mock state to empty products array
+  mockState.products = [];
 });
 
 // ---------------------------------------------------------------------------
@@ -314,5 +325,102 @@ describe('AddProductScreen — Property 6: Submit button disabled when any field
       fc.property(arbitraryInvalid, ({ name, price, image }) => validateForm(name, price, image) === false),
       { numRuns: 100 },
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Toast notification integration (Requirements 3.1, 3.2, 5.2, 5.3)
+// ---------------------------------------------------------------------------
+
+describe('AddProductScreen — toast notification integration', () => {
+  it('shows success toast when product is added successfully (Requirement 3.1, 3.2)', async () => {
+    const imagePicker = require('../services/imagePicker');
+    imagePicker.pickFromGallery.mockResolvedValueOnce('file://test-image.jpg');
+
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Test Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '19.99');
+
+    // Intercept Alert to immediately invoke the Gallery handler
+    const { Alert } = require('react-native');
+    jest.spyOn(Alert, 'alert').mockImplementationOnce(
+      (...args: any[]) => {
+        const buttons = args[2] as Array<{ text: string; onPress?: () => void }>;
+        buttons?.find((b) => b.text === 'Gallery')?.onPress?.();
+      },
+    );
+
+    fireEvent.press(screen.getByTestId('image-picker-button'));
+    await act(async () => { await Promise.resolve(); });
+
+    fireEvent.press(screen.getByTestId('submit-button'));
+
+    expect(mockToastShow).toHaveBeenCalledWith('Product added successfully', 'success', 3000);
+    expect(mockNavigate).toHaveBeenCalledWith('Home');
+  });
+
+  it('shows error toast when product limit is reached (Requirement 5.2, 5.3)', async () => {
+    // Set mock state to have 5 products (at limit)
+    mockState.products = [
+      { id: '1', name: 'Product 1', price: 10, image: 'img1' },
+      { id: '2', name: 'Product 2', price: 20, image: 'img2' },
+      { id: '3', name: 'Product 3', price: 30, image: 'img3' },
+      { id: '4', name: 'Product 4', price: 40, image: 'img4' },
+      { id: '5', name: 'Product 5', price: 50, image: 'img5' },
+    ];
+
+    const imagePicker = require('../services/imagePicker');
+    imagePicker.pickFromGallery.mockResolvedValueOnce('file://test-image.jpg');
+
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Test Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '19.99');
+
+    // Intercept Alert to immediately invoke the Gallery handler
+    const { Alert } = require('react-native');
+    jest.spyOn(Alert, 'alert').mockImplementationOnce(
+      (...args: any[]) => {
+        const buttons = args[2] as Array<{ text: string; onPress?: () => void }>;
+        buttons?.find((b) => b.text === 'Gallery')?.onPress?.();
+      },
+    );
+
+    fireEvent.press(screen.getByTestId('image-picker-button'));
+    await act(async () => { await Promise.resolve(); });
+
+    fireEvent.press(screen.getByTestId('submit-button'));
+
+    expect(mockToastShow).toHaveBeenCalledWith('Product limit reached (5 max)', 'error', 3000);
+    expect(mockAddProduct).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('toast appears before navigation (Requirement 3.1)', async () => {
+    const imagePicker = require('../services/imagePicker');
+    imagePicker.pickFromGallery.mockResolvedValueOnce('file://test-image.jpg');
+
+    renderScreen();
+    fireEvent.changeText(screen.getByTestId('name-input'), 'Test Product');
+    fireEvent.changeText(screen.getByTestId('price-input'), '19.99');
+
+    const { Alert } = require('react-native');
+    jest.spyOn(Alert, 'alert').mockImplementationOnce(
+      (...args: any[]) => {
+        const buttons = args[2] as Array<{ text: string; onPress?: () => void }>;
+        buttons?.find((b) => b.text === 'Gallery')?.onPress?.();
+      },
+    );
+
+    fireEvent.press(screen.getByTestId('image-picker-button'));
+    await act(async () => { await Promise.resolve(); });
+
+    // Track call order
+    const callOrder: string[] = [];
+    mockToastShow.mockImplementation(() => callOrder.push('toast'));
+    mockNavigate.mockImplementation(() => callOrder.push('navigate'));
+
+    fireEvent.press(screen.getByTestId('submit-button'));
+
+    expect(callOrder).toEqual(['toast', 'navigate']);
   });
 });

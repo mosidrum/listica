@@ -17,7 +17,8 @@
       "./jest.setup.ts"
     ],
     "moduleNameMapper": {
-      "^react-native$": "<rootDir>/__mocks__/react-native.js"
+      "^react-native$": "<rootDir>/__mocks__/react-native.js",
+      "^react-native-safe-area-context$": "<rootDir>/__mocks__/react-native-safe-area-context.js"
     },
     "transformIgnorePatterns": [
       "node_modules/(?!(react-native|@react-native|@react-navigation|react-native-screens|react-native-safe-area-context|@testing-library/react-native|expo-splash-screen)/)"

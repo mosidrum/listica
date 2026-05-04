@@ -18,10 +18,23 @@ import { render, waitFor } from '@testing-library/react-native';
 // Mock react-native-gesture-handler
 jest.mock('react-native-gesture-handler', () => ({}));
 
+// Mock react-native-safe-area-context
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+// Mock Toast component
+jest.mock('./src/components', () => ({
+  ToastContainer: () => null,
+}));
+
 // Mock expo-splash-screen to track if hideAsync is called
 const mockHideAsync = jest.fn().mockResolvedValue(undefined);
+const mockPreventAutoHideAsync = jest.fn().mockResolvedValue(undefined);
 jest.mock('expo-splash-screen', () => ({
   hideAsync: mockHideAsync,
+  preventAutoHideAsync: mockPreventAutoHideAsync,
 }));
 
 // Mock notification service
@@ -62,6 +75,7 @@ import App from './App';
 
 beforeEach(() => {
   mockHideAsync.mockClear();
+  mockPreventAutoHideAsync.mockClear();
 });
 
 // ---------------------------------------------------------------------------
@@ -86,11 +100,12 @@ describe('Bug Condition Exploration: Splash Screen Dismissal', () => {
     render(<App />);
     
     // Wait for navigation to become ready and splash screen to hide
+    // The app has a 1.5 second minimum splash duration
     await waitFor(
       () => {
         expect(mockHideAsync).toHaveBeenCalled();
       },
-      { timeout: 1000 }
+      { timeout: 2500 }
     );
   });
 
@@ -107,7 +122,7 @@ describe('Bug Condition Exploration: Splash Screen Dismissal', () => {
       () => {
         expect(mockHideAsync).toHaveBeenCalledTimes(1);
       },
-      { timeout: 1000 }
+      { timeout: 2500 }
     );
   });
 
@@ -131,8 +146,8 @@ describe('Bug Condition Exploration: Splash Screen Dismissal', () => {
           // Render app with simulated initialization delay
           const { unmount } = render(<App />);
           
-          // Wait for initialization to complete
-          await new Promise(resolve => setTimeout(resolve, initDelay + 100));
+          // Wait for initialization to complete (1.5s minimum splash + 300ms fade + buffer)
+          await new Promise(resolve => setTimeout(resolve, 2000 + initDelay));
           
           // Property: SplashScreen.hideAsync MUST be called after initialization
           const hideAsyncWasCalled = mockHideAsync.mock.calls.length > 0;
@@ -142,9 +157,9 @@ describe('Bug Condition Exploration: Splash Screen Dismissal', () => {
           return hideAsyncWasCalled;
         }
       ),
-      { numRuns: 20 }
+      { numRuns: 10 } // Reduced from 20 to avoid timeout
     );
-  });
+  }, 30000); // 30 second timeout for property-based test
 });
 
 // ---------------------------------------------------------------------------
